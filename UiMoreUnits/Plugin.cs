@@ -86,17 +86,18 @@ public class Plugin : BaseUnityPlugin {
 
 	private static UnitAttr mass = new UnitAttr("t") { prefix = new List<string>() { "g", "kg" } };
 	private static Dictionary<DataConfig.WorldUnitType, UnitAttr> units = new() {
-		{ DataConfig.WorldUnitType.Terraformation,      new UnitAttr("Ti") },
-		{ DataConfig.WorldUnitType.Oxygen,              new UnitAttr("mol")/*{ hardcodedUnits = "ppq,ppt,ppb,ppm,\u2030, ,k,M,G,T,P".Split(',').ToList() }*/ }, // because >1 mil ppm is impossible
-		{ DataConfig.WorldUnitType.Heat,                new UnitAttr("°C" /*"K~"*/){ offset = SI_UNIT_PREFIX.p } }, // fits better for melting ice
-		{ DataConfig.WorldUnitType.Pressure,            new UnitAttr("Pa"){ offset = SI_UNIT_PREFIX.n } },
+		{ DataConfig.WorldUnitType.Terraformation,			new UnitAttr("Ti") },
+		{ DataConfig.WorldUnitType.Oxygen,					new UnitAttr("mol")/*{ hardcodedUnits = "ppq,ppt,ppb,ppm,\u2030, ,k,M,G,T,P".Split(',').ToList() }*/ }, // because >1 mil ppm is impossible
+		{ DataConfig.WorldUnitType.Heat,					new UnitAttr("°C" /*"K~"*/){ offset = SI_UNIT_PREFIX.p } }, // fits better for melting ice
+		{ DataConfig.WorldUnitType.Pressure,				new UnitAttr("Pa"){ offset = SI_UNIT_PREFIX.n } },
 		{ DataConfig.WorldUnitType.Biomass, mass },
 		{ DataConfig.WorldUnitType.Plants, mass },
 		{ DataConfig.WorldUnitType.Insects, mass },
 		{ DataConfig.WorldUnitType.Animals, mass },
-		{ DataConfig.WorldUnitType.Energy,              new UnitAttr("W"){ offset = SI_UNIT_PREFIX.k } },
-		{ DataConfig.WorldUnitType.SystemTerraformation,new UnitAttr("SysTi", new LARGE_NUMBERS_UNIT_PREFIX()) },
-		{ DataConfig.WorldUnitType.Purification,		new UnitAttr("Pu") }
+		{ DataConfig.WorldUnitType.Energy,					new UnitAttr("W"){ offset = SI_UNIT_PREFIX.k } },
+		{ DataConfig.WorldUnitType.SystemTerraformation,	new UnitAttr("SysTi", new LARGE_NUMBERS_UNIT_PREFIX()) },
+		{ DataConfig.WorldUnitType.Purification,			new UnitAttr("Pu") },
+		{ DataConfig.WorldUnitType.MagneticStabilization,   new UnitAttr("T"){ offset = SI_UNIT_PREFIX.n } } // MagneticStabilization: "nT", "μT", "mT", "T", "kT", "MT", "GT"
 	};
 	private static Dictionary<DataConfig.WorldUnitType, UnitAttr> UnitDict = new Dictionary<DataConfig.WorldUnitType, UnitAttr>();
 

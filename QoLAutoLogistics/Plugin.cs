@@ -132,7 +132,7 @@ namespace Nicki0.QoLAutoLogistics {
 			field_CanvasPinedRecipes_groupsAdded = AccessTools.FieldRefAccess<CanvasPinedRecipes, List<Group>>("_groupsAdded");
 			field_CanvasPinedRecipes_informationDisplayers = AccessTools.FieldRefAccess<CanvasPinedRecipes, List<InformationDisplayer>>("_informationDisplayers");
 			field_UiWindowContainer__inventoryRight = AccessTools.FieldRefAccess<UiWindowContainer, Inventory>("_inventoryRight");
-			field_PopupsHandler_popupsToPop = AccessTools.FieldRefAccess<PopupsHandler, List<PopupData>>("popupsToPop");
+			field_PopupsHandler_popupsToPop = AccessTools.FieldRefAccess<PopupsHandler, List<PopupData>>("_popupsToPop");
 			field_Inventory__unauthorizedGroups = AccessTools.FieldRefAccess<Inventory, HashSet<Group>>("_unauthorizedGroups");
 			field_WorldObjectText_proxy = AccessTools.Field(typeof(WorldObjectText), "_proxy");
 			constructor_Group = AccessTools.DeclaredConstructor(typeof(Group), new Type[] { typeof(GroupData) });
@@ -216,6 +216,7 @@ namespace Nicki0.QoLAutoLogistics {
 		[HarmonyPatch(typeof(UiWindowGroupSelector), "OnGroupSelected")]
 		public static void UiWindowGroupSelector_OnGroupSelected(ref Inventory ____inventoryRight, Group group) {
 			if (!enableMod.Value) return;
+			if (____inventoryRight == null) return; // e.g. the t2 launch platform doesn't have an inventory.
 
 			____inventoryRight.GetLogisticEntity().ClearSupplyGroups();
 			if (group != null) {

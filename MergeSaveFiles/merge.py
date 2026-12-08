@@ -50,7 +50,7 @@ import os
 #
 # Script author: Nicki0
 # 	Contact: Nicki0 on the Planet Crafter (MijuGames) discord server; Or open an issue in the github repo.
-# Script version: 8
+# Script version: 9
 # 
 # Changelog v2:
 # - fixed drone inventories not being merged properly
@@ -81,6 +81,7 @@ import os
 # - Fix possible collisions after sampling new IDs and collisions with objects in the seconds save file
 # - v2.2 magnetic addition
 #
+
 
 
 
@@ -255,8 +256,9 @@ for i in range(len(itemsP[1])):
 	unitPlantsLevel = itemsP[1][i].split('unitPlantsLevel":', 1)[1].split(',', 1)[0]
 	unitInsectsLevel = itemsP[1][i].split('unitInsectsLevel":', 1)[1].split(',', 1)[0]
 	unitAnimalsLevel = itemsP[1][i].split('unitAnimalsLevel":', 1)[1].split(',', 1)[0]
-	unitPurificationLevel = itemsP[1][i].split('unitPurificationLevel":', 1)[1].split('}', 1)[0]
-	planet = [planetId, unitOxygenLevel, unitHeatLevel, unitPressureLevel, unitPlantsLevel, unitInsectsLevel, unitAnimalsLevel, unitPurificationLevel]
+	unitPurificationLevel = itemsP[1][i].split('unitPurificationLevel":', 1)[1].split(',', 1)[0]
+	unitMagneticStabilizationLevel = itemsP[1][i].split('unitMagneticStabilizationLevel":', 1)[1].split('}', 1)[0]
+	planet = [planetId, unitOxygenLevel, unitHeatLevel, unitPressureLevel, unitPlantsLevel, unitInsectsLevel, unitAnimalsLevel, unitPurificationLevel, unitMagneticStabilizationLevel]
 	planets.append(planet)
 for i in range(len(itemsS[1])):
 	planetId = itemsS[1][i].split('"planetId":"', 1)[1].split('"', 1)[0]
@@ -266,8 +268,9 @@ for i in range(len(itemsS[1])):
 	unitPlantsLevel = itemsS[1][i].split('unitPlantsLevel":', 1)[1].split(',', 1)[0]
 	unitInsectsLevel = itemsS[1][i].split('unitInsectsLevel":', 1)[1].split(',', 1)[0]
 	unitAnimalsLevel = itemsS[1][i].split('unitAnimalsLevel":', 1)[1].split(',', 1)[0]
-	unitPurificationLevel = itemsS[1][i].split('unitPurificationLevel":', 1)[1].split('}', 1)[0]
-	planet = [planetId, unitOxygenLevel, unitHeatLevel, unitPressureLevel, unitPlantsLevel, unitInsectsLevel, unitAnimalsLevel, unitPurificationLevel]
+	unitPurificationLevel = itemsS[1][i].split('unitPurificationLevel":', 1)[1].split(',', 1)[0]
+	unitMagneticStabilizationLevel = itemsS[1][i].split('unitMagneticStabilizationLevel":', 1)[1].split('}', 1)[0]
+	planet = [planetId, unitOxygenLevel, unitHeatLevel, unitPressureLevel, unitPlantsLevel, unitInsectsLevel, unitAnimalsLevel, unitPurificationLevel, unitMagneticStabilizationLevel]
 	planetExistsInPlanets = False
 	for j in range(len(planets)):
 		if planets[j][0] == planetId:
@@ -276,11 +279,13 @@ for i in range(len(itemsS[1])):
 			for k in range(1, len(planet)):
 				if float(planets[j][k]) == -1 or float(planet[k]) == -2:
 					planets[j][k] = str(-1) # for disabled units (e.g. Purification on Prime)
+				elif planet[k] == "-3.4028234663852887e38":
+					planets[j][k] = "-3.4028234663852887e38"
 				else:
 					planets[j][k] = str(float(planets[j][k]) + float(planet[k]))
 	if not planetExistsInPlanets:
 		planets.append(planet)
-items[1] = ['{"planetId":"' + str(planets[i][0]) + '","unitOxygenLevel":' + str(planets[i][1]) + ',"unitHeatLevel":' + str(planets[i][2]) + ',"unitPressureLevel":' + str(planets[i][3]) + ',"unitPlantsLevel":' + str(planets[i][4]) + ',"unitInsectsLevel":' + str(planets[i][5]) + ',"unitAnimalsLevel":' + str(planets[i][6]) + ',"unitPurificationLevel":' + str(planets[i][7]) + '}' for i in range(len(planets))]
+items[1] = ['{"planetId":"' + str(planets[i][0]) + '","unitOxygenLevel":' + str(planets[i][1]) + ',"unitHeatLevel":' + str(planets[i][2]) + ',"unitPressureLevel":' + str(planets[i][3]) + ',"unitPlantsLevel":' + str(planets[i][4]) + ',"unitInsectsLevel":' + str(planets[i][5]) + ',"unitAnimalsLevel":' + str(planets[i][6]) + ',"unitPurificationLevel":' + str(planets[i][7]) + ',"unitMagneticStabilizationLevel":' + str(planets[i][8]) + '}' for i in range(len(planets))]
 
 # Combine crafted item count
 ciP = itemsP[5][0].split(',', 1)[0][18:]
