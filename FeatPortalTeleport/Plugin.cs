@@ -1264,6 +1264,18 @@ namespace Nicki0.FeatPortalTeleport {
 		}
 		// <--- Controller button support ---
 
+		// --- Disable Toxic/Magnet Constraint for configDisableOtherRequirements --->
+		[HarmonyPostfix]
+		[HarmonyPatch(typeof(ConstructibleGhost), nameof(ConstructibleGhost.InitGhost))]
+		static void ConstructibleGhose_InitGhost(ConstructibleGhost __instance, Group ____groupConstructible) {
+			if (____groupConstructible.id != "PortalGenerator1") return;
+			if (!configDisableOtherRequirements.Value) return;
+			
+			DestroyImmediate(__instance.gameObject.GetComponent<ConstraintToxicArea>());
+			DestroyImmediate(__instance.gameObject.GetComponent<ConstraintDamageLightningArea>());
+		}
+		// <--- Disable Toxic/Magnet Constraint for configDisableOtherRequirements ---
+
 		// --- NullRef fix --->
 		// When searching for locations on moons, CreateRecipe throws a NullRef because instanceSceneData is null
 		[HarmonyPrefix]

@@ -13,7 +13,7 @@ Nicki0.theplanetcraftermods.FeatLargeScreens=1.0.2.10||(Feat) Large Screens
 # (Feat) Planet Selector
 Nicki0.theplanetcraftermods.FeatPlanetSelector=1.0.6.12||(Feat) Planet Selector
 # (Feat) Portal Travel
-Nicki0.theplanetcraftermods.FeatPortalTeleport=1.2.15.0||(Feat) Portal Travel
+Nicki0.theplanetcraftermods.FeatPortalTeleport=1.2.16.0||(Feat) Portal Travel
 # (Feat) Space Station
 Nicki0.theplanetcraftermods.SpaceStationPlanet=1.0.10.0||(Feat) Space Station
 # (Feat) Terrain Height Tool
@@ -39,7 +39,7 @@ Nicki0.theplanetcraftermods.UiChangeMusic=1.0.2.0||(UI) Change Music
 # (UI) Confine Mouse
 Nicki0.theplanetcraftermods.UiConfineMouse=1.0.1.10||(UI) Confine Mouse
 # (UI) More Units
-Nicki0.theplanetcraftermods.UiMoreUnits=1.0.1.10||(UI) More Units
+Nicki0.theplanetcraftermods.UiMoreUnits=1.0.2.0||(UI) More Units
 # (UI) Sound Config
 Nicki0.theplanetcraftermods.UiSoundConfig=1.0.0.10||(UI) Sound Config
 # (Visual) Hide Objects
