@@ -83,14 +83,6 @@ import os
 #
 
 
-# 
-# TODO:
-# ... merging same planets isn't recommended
-# - Item of scene inventory: when in secondary deconstructed, but in primary not, then the merged file will have it deconstructed as well... possible loss of items.
-# - Doubled scene inventories... possible to merge?
-# 
-
-
 
 
 # - start config
