@@ -198,12 +198,14 @@ namespace Nicki0.FeatSpaceStationPlanet {
 		[HarmonyPrefix]
 		[HarmonyPatch(typeof(PlanetLoader), nameof(PlanetLoader.HandleDataAfterLoad))]
 		static void PlanetLoader_HandleDataAfterLoad() {
-			GameObject worldObject = GameObject.Find("World");
-			PlanetEnvironmentScene pes = worldObject.AddComponent<PlanetEnvironmentScene>();
-			pes.planetEnvironmentData = ScriptableObject.CreateInstance<PlanetEnvironmentData>();
-			pes.planetEnvironmentData.evolutionners = [];
+			if (IsOnPlanet()) {
+				GameObject worldObject = GameObject.Find("World");
+				PlanetEnvironmentScene pes = worldObject.AddComponent<PlanetEnvironmentScene>();
+				pes.planetEnvironmentData = ScriptableObject.CreateInstance<PlanetEnvironmentData>();
+				pes.planetEnvironmentData.evolutionners = [];
 
-			Instance.StartCoroutine(AddScripts());
+				Instance.StartCoroutine(AddScripts());
+			}
 		}
 
 		private static IEnumerator AddScripts() {

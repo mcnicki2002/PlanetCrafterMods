@@ -15,7 +15,7 @@ Nicki0.theplanetcraftermods.FeatPlanetSelector=1.0.6.12||(Feat) Planet Selector
 # (Feat) Portal Travel
 Nicki0.theplanetcraftermods.FeatPortalTeleport=1.2.16.0||(Feat) Portal Travel
 # (Feat) Space Station
-Nicki0.theplanetcraftermods.SpaceStationPlanet=1.0.11.0||(Feat) Space Station
+Nicki0.theplanetcraftermods.SpaceStationPlanet=1.0.12.0||(Feat) Space Station
 # (Feat) Terrain Height Tool
 Nicki0.theplanetcraftermods.FeatTerrainHeightTool=1.0.1.10||(Feat) Terrain Height Tool
 # (Feat) Underground Base
