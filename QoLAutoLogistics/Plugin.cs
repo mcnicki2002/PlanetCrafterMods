@@ -36,6 +36,8 @@ namespace Nicki0.QoLAutoLogistics {
 		 *	- Add groups lists to logistic selector
 		 *	
 		 *	
+		 *	
+		 *	
 		 *	TO TEST
 		 *	
 		 *	
@@ -214,7 +216,7 @@ namespace Nicki0.QoLAutoLogistics {
 		// --- Set Logistics on e.g. Ore Extractors --->
 		[HarmonyPrefix]
 		[HarmonyPatch(typeof(UiWindowGroupSelector), "OnGroupSelected")]
-		public static void UiWindowGroupSelector_OnGroupSelected(ref Inventory ____inventoryRight, Group group) {
+		public static void UiWindowGroupSelector_OnGroupSelected(Inventory ____inventoryRight, Group group) {
 			if (!enableMod.Value) return;
 			if (____inventoryRight == null) return; // e.g. the t2 launch platform doesn't have an inventory.
 
@@ -229,6 +231,75 @@ namespace Nicki0.QoLAutoLogistics {
 			return;
 		}
 		// <--- Set Logistics on e.g. Ore Extractors ---
+		// --- Button on e.g. Ore Extractors --->
+		/*[HarmonyPrefix]
+		[HarmonyPatch(typeof(UiWindowGroupSelector), nameof(UiWindowGroupSelector.SetGroupSelectorWorldObject))]
+		static void UiWindowGroupSelector_SetGroupsSelectorWorldObject(LinkedGroupsProxy worldObjectProxy) {
+			if (!enableMod.Value) { return; }
+			GroupsSelector_linkedGroupsProxy = worldObjectProxy;
+		}
+		private static LinkedGroupsProxy GroupsSelector_linkedGroupsProxy;
+		*/
+		private static GameObject GroupSelectorButtonCopy;
+		private static GameObject GroupSelectorButtonPaste;
+		[HarmonyPostfix]
+		[HarmonyPatch(typeof(UiWindowGroupSelector), nameof(UiWindowGroupSelector.OnOpenGroupSelectorUi))]
+		public static void UiWindowGroupSelector_OnOpenGroupSelectorUi_copybuttons(UiWindowGroupSelector __instance) {
+			if (!enableMod.Value) return;
+			
+			Transform elementGroupsTransform = __instance.transform.Find("Groups");
+			if (elementGroupsTransform == null) throw new Exception("Element 'Groups' on UiWindowGroupSelector not found!");
+
+			GameObject copyPasteButtonObject = null;
+			Transform copyPasteButtonObjectTransform = elementGroupsTransform.Find("Nicki0_CopyPasteButtons");
+			if (copyPasteButtonObjectTransform == null) {
+				copyPasteButtonObject = new GameObject("Nicki0_CopyPasteButtons");
+				
+				copyPasteButtonObject.transform.SetParent(elementGroupsTransform);
+			} else {
+				copyPasteButtonObject = copyPasteButtonObjectTransform.gameObject;
+			}
+
+			if (copyPasteButtonObject.transform.Find("ButtonCopy") == null) { // needed for "Paste Logistics" mode.
+				GroupSelectorButtonCopy = CreateButton(copyPasteButtonObject.transform, "ButtonCopy", new Vector3(1490, 870, 0), SpriteCopy);
+				GroupSelectorButtonCopy.GetComponent<Button>().onClick.AddListener(delegate () {
+					var ui = ((UiWindowGroupSelector)Managers.GetManager<WindowsHandler>().GetWindowViaUiId(DataConfig.UiType.GroupSelector));
+					LinkedGroupsProxy worldObjectProxy = AccessTools.FieldRefAccess<UiWindowGroupSelector, LinkedGroupsProxy>(ui, "_worldObjectProxy");
+					
+					if (worldObjectProxy.TryGetComponent<InventoryAssociatedProxy>(out var inventoryAssociatedProxy)) {
+						inventoryAssociatedProxy.GetInventory(delegate (Inventory inventory, WorldObject worldObject) {
+							Group group = null;
+							var linkedGroups = worldObjectProxy.GetLinkedGroups();
+							if (linkedGroups != null && linkedGroups.Count > 0) group = linkedGroups[0];
+							
+							CreateCopyLogistics(inventory == null ? null : inventory.GetLogisticEntity(), inventory, group, sendNotification: false);
+							if (inventory != null) InventoriesHandler.Instance.UpdateLogisticEntity(inventory);
+						});
+					}
+				});
+			} else {
+				GroupSelectorButtonCopy.SetActive(true);
+			}
+			/*if (copyPasteButtonObject.transform.Find("ButtonPaste") == null) { // Doesn't work and is not needed, because one can just select the group.
+				GroupSelectorButtonPaste = CreateButton(copyPasteButtonObject.transform, "ButtonPaste", new Vector3(1540, 870, 0), SpritePaste);
+				GroupSelectorButtonPaste.GetComponent<Button>().onClick.AddListener(delegate () {
+					if (____worldObjectProxy.TryGetComponent<InventoryAssociatedProxy>(out var inventoryAssociatedProxy)) {
+						inventoryAssociatedProxy.GetInventory(delegate (Inventory inventory, WorldObject worldObject) {
+							WorldObject containerWorldObject = worldObject;
+							if (containerWorldObject == null) {
+								if (enableDebug.Value) log.LogWarning("WorldObject for Inventory " + inventory.GetId() + " is null when fetched via InventoryAssociatedProxy");
+								return;
+							}
+							//PasteLogisticsContainer(PasteButton_LastOpened_ActionOpenable, inventory, containerWorldObject, sendNotification: false);
+							PasteLogisticsGroupSelector(worldObject, ref inventory);
+						});
+					}
+				});
+			} else {
+				GroupSelectorButtonPaste.SetActive(true);
+			}*/
+		}
+		// <--- Button on e.g. Ore Extractors ---
 
 		// --- Set Logistics on Ore Crusher --->
 		[HarmonyPrefix]
@@ -893,7 +964,20 @@ namespace Nicki0.QoLAutoLogistics {
 				CreateCopyLogistics(____logisticEntity, ____inventory);
 			}
 		}
+		private static void CreateCopyLogistics_T2LaunchPlatform(Group selectedGroup, bool sendNotification = true) {
+			LogisticsSettingsAttrib lsa = new LogisticsSettingsAttrib();
+			lsa.groupSelected = selectedGroup;
+
+			Group group = GroupsHandler.GetGroupViaId("LaunchPlatform2"); // hardcoded, because that's the only known "inventory without inventory".
+
+			AddLogisticsSettingsCopy(group, lsa);
+			if (enableNotification.Value && sendNotification) SendNotification("Copied logistics", SpriteCopy); // [missing translation] 
+		}
 		private static void CreateCopyLogistics(LogisticEntity logisticEntity, Inventory inventory, Group selectedGroup = null, bool sendNotification = true) {
+			if (inventory == null && logisticEntity == null) { // for handling e.g. the T2 launch platform, which doesn't have an inventory!
+				CreateCopyLogistics_T2LaunchPlatform(selectedGroup, sendNotification);
+				return;
+			}
 			WorldObject worldObject = WorldObjectsHandler.Instance.GetWorldObjectForInventory(inventory);
 			if (worldObject == null) {
 				if (enableDebug.Value) log.LogWarning("WorldObject for Inventory " + inventory.GetId() + " not found!");
@@ -972,18 +1056,43 @@ namespace Nicki0.QoLAutoLogistics {
 				logisticEntity.GetDemandGroups().UnionWith(demandGroupsToAdd); // must run after LogisticSelector_OnGroupDemandSelected
 				logisticEntity.GetSupplyGroups().Clear();
 				logisticEntity.GetSupplyGroups().UnionWith(supplyGroupsToAdd);
-				SettingProxy sp = actionOpenable.GetComponentInParent<SettingProxy>();
-				sp?.SetSetting(lsa.setting);
-				MachineRocketBackAndForthInterplanetaryExchange exchangeRocket = actionOpenable.GetComponentInParent<MachineRocketBackAndForthInterplanetaryExchange>();
-				exchangeRocket?.SetLinkedPlanet(Managers.GetManager<PlanetLoader>().planetList.GetPlanetFromIdHash(lsa.linkedPlanet));
+				if (actionOpenable != null) {
+					SettingProxy sp = actionOpenable.GetComponentInParent<SettingProxy>();
+					sp?.SetSetting(lsa.setting);
+					MachineRocketBackAndForthInterplanetaryExchange exchangeRocket = actionOpenable.GetComponentInParent<MachineRocketBackAndForthInterplanetaryExchange>();
+					exchangeRocket?.SetLinkedPlanet(Managers.GetManager<PlanetLoader>().planetList.GetPlanetFromIdHash(lsa.linkedPlanet));
+				}
 				if (!string.IsNullOrEmpty(lsa.text)) worldObject.GetGameObject()?.GetComponent<TextProxy>()?.SetText(lsa.text);
 
 				if (enableNotification.Value && sendNotification) SendNotification("Inserted logistics", SpritePaste); // [missing translation]
 				InventoriesHandler.Instance.UpdateLogisticEntity(objectInventory);
 			}
 		}
+		private static void PasteLogisticsGroupSelector(WorldObject worldObject, Inventory inventory) {
+			if (!allowAnyValue.Value) {
+				if (enableNotification.Value) SendNotification("Select group manually"); // [missing translation]
+				return;
+			}
+			if (GetCopiedLogistics(worldObject.GetGroup(), out LogisticsSettingsAttrib lsa)) {
+				if ((!copyLogisticsPerGroup.Value) && (lsa.groupSelected == null)) { // Note: Can't clear selected group when copyLogisticsPerGroup is false
+					return;
+				}
+				if (worldObject.GetGroup().GetId() == "LaunchPlatform2" && lsa != null && lsa.groupSelected != null && lsa.groupSelected is GroupItem gi && !gi.GetCraftedInWorld()) {
+					if (enableNotification.Value) SendNotification($"{Readable.GetGroupName(lsa.groupSelected)} can not be crafted in {Readable.GetGroupName(worldObject.GetGroup())}", SpritePaste); // [missing translation]
+					return;
+				}
+
+				LinkedGroupsProxy linkedGroupsProxy = worldObject.GetGameObject()?.GetComponent<LinkedGroupsProxy>();
+				if (linkedGroupsProxy != null) {
+					linkedGroupsProxy.SetLinkedGroups(lsa.groupSelected != null ? [lsa.groupSelected] : []);
+					UiWindowGroupSelector_OnGroupSelected(inventory, lsa.groupSelected);
+					if (enableNotification.Value) SendNotification("Set selected Group", SpritePaste); // [missing translation]
+				}
+			}
+		}
 		// Paste group selection (ore extractor T3, gas extractor T2, Harvester, delivery depot)
 		private static void SetSelectedGroupFromCopy(UiWindowGroupSelector __instance, Inventory ____inventoryRight, List<GroupData> allowedGroups = null) {
+			if (____inventoryRight == null) return; // T2 launch platfrom
 			WorldObject worldObject = WorldObjectsHandler.Instance.GetWorldObjectForInventory(____inventoryRight);
 			if (worldObject == null) {
 				if (enableDebug.Value) log.LogWarning("WorldObject for Inventory " + ____inventoryRight.GetId() + " not found!");
@@ -1067,7 +1176,7 @@ namespace Nicki0.QoLAutoLogistics {
 			if (windowsHandler?.GetOpenedUi() == DataConfig.UiType.GroupSelector) { return; } // Currently it isn't possible to copy/paste ACs, ore extractors etc.
 
 			if (__instance.gameObject.transform.Find("ButtonCopy") == null) {
-				ButtonCopy = CreateButton(__instance, "ButtonCopy", new Vector3(130, 210, 0), SpriteCopy);
+				ButtonCopy = CreateButton(__instance.transform, "ButtonCopy", new Vector3(130, 210, 0), SpriteCopy);
 				ButtonCopy.GetComponent<Button>().onClick.AddListener(delegate () {
 					CreateCopyLogistics(____logisticEntity, ____inventory, sendNotification: false);
 				});
@@ -1075,7 +1184,7 @@ namespace Nicki0.QoLAutoLogistics {
 				ButtonCopy.SetActive(true);
 			}
 			if (__instance.gameObject.transform.Find("ButtonPaste") == null) {
-				ButtonPaste = CreateButton(__instance, "ButtonPaste", new Vector3(180, 210, 0), SpritePaste);
+				ButtonPaste = CreateButton(__instance.transform, "ButtonPaste", new Vector3(180, 210, 0), SpritePaste);
 				ButtonPaste.GetComponent<Button>().onClick.AddListener(delegate () {
 					WorldObject containerWorldObject = WorldObjectsHandler.Instance.GetWorldObjectForInventory(____inventory);
 					if (containerWorldObject == null) {
@@ -1096,11 +1205,11 @@ namespace Nicki0.QoLAutoLogistics {
 			if (ButtonCopy != null) ButtonCopy.SetActive(false);
 			if (ButtonPaste != null) ButtonPaste.SetActive(false);
 		}
-		private static GameObject CreateButton(LogisticSelector __instance, string name, Vector3 pos, Sprite image) {
+		private static GameObject CreateButton(/*LogisticSelector __instance*/Transform parent, string name, Vector3 pos, Sprite image) {
 			TMP_DefaultControls.Resources resourcesA = new TMP_DefaultControls.Resources();
 			GameObject button = TMP_DefaultControls.CreateButton(resourcesA);
 
-			button.transform.SetParent(__instance.transform, false);
+			button.transform.SetParent(parent, false);
 			button.name = name;
 			button.transform.localPosition = pos;
 			button.GetComponent<RectTransform>().sizeDelta = new Vector2(25, 25);
@@ -1203,7 +1312,12 @@ namespace Nicki0.QoLAutoLogistics {
 			if (!pasteLogisticsIntoNewlyBuild) { return; }
 			if (!WorldObjectsHandler.Instance.GetHasInitiatedAllObjects()) return; // So objects that are placed during creation / loading aren't affected
 
+			if (worldObject.GetGroup().GetId().StartsWith("EscapePod")) { return; } // do not insert logistics when traveling between planets.
+
 			int inventoryId = worldObject.GetLinkedInventoryId();
+			if (inventoryId == 0 && worldObject.GetGroup().GetId() == "LaunchPlatform2") {
+				PasteLogisticsGroupSelector(worldObject, null);
+			}
 			if (inventoryId <= 0 || inventoryId >= 9999999 /*<- taken from InventoriesHandler.GetBiggestInventoryId, should be border to scene invs*/) {
 				return;
 			}
@@ -1222,22 +1336,7 @@ namespace Nicki0.QoLAutoLogistics {
 				}
 				PasteLogisticsContainer(actionOpenable, inventory, worldObject, sendNotification: true);
 			} else if (worldObject.GetGameObject().GetComponentInChildren<ActionGroupSelector>() != null) { // e.g. for ore extractor
-				if (!allowAnyValue.Value) {
-					if (enableNotification.Value) SendNotification("Select group manually"); // [missing translation]
-					return;
-				}
-				if (GetCopiedLogistics(worldObject.GetGroup(), out LogisticsSettingsAttrib lsa)) {
-					if ((!copyLogisticsPerGroup.Value) && (lsa.groupSelected == null)) { // Note: Can't clear selected group when copyLogisticsPerGroup is false
-						return;
-					}
-
-					LinkedGroupsProxy linkedGroupsProxy = worldObject.GetGameObject()?.GetComponent<LinkedGroupsProxy>();
-					if (linkedGroupsProxy != null) {
-						linkedGroupsProxy.SetLinkedGroups(lsa.groupSelected != null ? [lsa.groupSelected] : []);
-						UiWindowGroupSelector_OnGroupSelected(ref inventory, lsa.groupSelected);
-						if (enableNotification.Value) SendNotification("Set selected Group", SpritePaste); // [missing translation]
-					}
-				}
+				PasteLogisticsGroupSelector(worldObject, inventory);
 			}
 		}
 		// <--- add logistics when placing a WO ---
