@@ -76,7 +76,7 @@ namespace Nicki0.FeatSpaceStationPlanet {
 			foreach (PlanetData pd in ____planets) if (pd.id == planetName) return;
 
 
-			foreach (MeteoEventData med in Array.Find(____planets, e => e.id == "Prime").meteoEvents) {
+			foreach (MeteoEventData med in Array.Find(____planets, e => e.id == "Prime").meteoEventsWithAsteroids) {
 				List<GroupDataItem> meteorMaterialGroups = med?.asteroidEventData?.asteroidGameObject?.GetComponent<Asteroid>()?.groupsSelected;
 				if (meteorMaterialGroups == null) continue;
 				foreach (GroupDataItem gdi in meteorMaterialGroups) {
@@ -189,18 +189,34 @@ namespace Nicki0.FeatSpaceStationPlanet {
 
 					string[] scenePath = bundle.GetAllScenePaths();
 					Scene newScene = SceneManager.GetSceneByPath(scenePath[0]);
-					Instance.StartCoroutine(AddScripts());
+					//Instance.StartCoroutine(AddScripts());
 
 				}
 			}
 		}
 
+		[HarmonyPrefix]
+		[HarmonyPatch(typeof(PlanetLoader), nameof(PlanetLoader.HandleDataAfterLoad))]
+		static void PlanetLoader_HandleDataAfterLoad() {
+			GameObject worldObject = GameObject.Find("World");
+			PlanetEnvironmentScene pes = worldObject.AddComponent<PlanetEnvironmentScene>();
+			pes.planetEnvironmentData = ScriptableObject.CreateInstance<PlanetEnvironmentData>();
+			pes.planetEnvironmentData.evolutionners = [];
+
+			Instance.StartCoroutine(AddScripts());
+		}
+
 		private static IEnumerator AddScripts() {
 			WaitForSeconds wait = new WaitForSeconds(1);
 			int counter = 60;
-			while (GameObject.Find("World/OreVeins/Ores/MagnetarQuartz") == null && --counter > 0) {
+			/*while (GameObject.Find("World/OreVeins/Ores/MagnetarQuartz") == null && --counter > 0) {
+				yield return wait;
+			}*/
+			while (!SceneManager.GetSceneByName(planetSceneName).isLoaded) {
 				yield return wait;
 			}
+
+			
 
 			GameObject goOreMagnetarQuartz = GameObject.Find("World/OreVeins/Ores/MagnetarQuartz");
 			MachineGenerationGroupVein mggvMagnetarQuartz = goOreMagnetarQuartz.AddComponent<MachineGenerationGroupVein>();
@@ -277,14 +293,19 @@ namespace Nicki0.FeatSpaceStationPlanet {
 		private static List<GroupData> asteroidOresForHarvestingRobot = new List<GroupData>();
 		[HarmonyPrefix]
 		[HarmonyPatch(typeof(ActionGroupSelector), "OpenInventories")]
-		private static void ActionGroupSelector_OpenInventories(WorldObject worldObject, List<GroupData> ___groupsForSelection) {
+		private static void ActionGroupSelector_OpenInventories(WorldObject worldObject, /*List<GroupData> ___groupsForSelection*/ActionGroupSelector __instance) {
 			if (worldObject?.GetGroup()?.GetId() == "HarvestingRobot1" &&
 				worldObject?.GetPlanetHash() == planetName.GetStableHashCode()
 			) {
 				if (asteroidOresForHarvestingRobot.Count == 0) {
 					log.LogWarning("asteroid list is empty!!!");
 				}
-				___groupsForSelection.AddRange(asteroidOresForHarvestingRobot);
+				//___groupsForSelection.AddRange(asteroidOresForHarvestingRobot);
+				foreach (var item in asteroidOresForHarvestingRobot) {
+					__instance.AddGroupToList(item);
+				}
+				
+
 			}
 		}
 
