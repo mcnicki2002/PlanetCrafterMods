@@ -7,7 +7,6 @@ using BepInEx.Logging;
 using HarmonyLib;
 using SpaceCraft;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -15,11 +14,16 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace Nicki0.ItemMoreFuses {
 	[BepInPlugin("Nicki0.theplanetcraftermods.ItemMoreFuses", "(Item) More Fuses", PluginInfo.PLUGIN_VERSION)]
 	public class Plugin : BaseUnityPlugin {
+		/*
+		 * TODO
+		 * - Add network IDs (e.g. like Tjatja has for the items) to reduce confusion in multiplayer
+		 * - Icons / models with e.g. numbers
+		 */
 		class ItemConfig {
 			public string gId;
 			public int count;
@@ -85,6 +89,7 @@ namespace Nicki0.ItemMoreFuses {
 		static ManualLogSource log;
 
 		static ConfigEntry<bool> config_replaceRockets;
+		static ConfigEntry<int> config_craftStationT3ShowMax;
 
 		public void Awake() {
 			Logger.LogInfo($"Plugin is enabled.");
@@ -100,6 +105,7 @@ namespace Nicki0.ItemMoreFuses {
 			dir = Path.GetDirectoryName(me.Location);
 
 			config_replaceRockets = Config.Bind<bool>("Rockets", "replaceRocketsWithCompressedRockets", false, "WARNING: THIS CAN NOT BE UNDONE! The conversion can take a minute (or even longer)! Set this to true to automatically replace 1000 normal rockets with one T2 rocket. This can improve performance if you have many rockets in the save file. ");
+			config_craftStationT3ShowMax = Config.Bind<int>("Fuses", "MaxTierToShowInAdvCraftStation", 3, "Configure the max tier of fuses that is available in the Advanced Craft Station.");
 
 			Harmony.CreateAndPatchAll(typeof(Plugin));
 
@@ -149,7 +155,7 @@ namespace Nicki0.ItemMoreFuses {
 			groupDataItem.unlockingValue = (float)((fuseId <= 5) ? Math.Pow(1000, fuseId + 1) : Math.Pow(10, 3 * 6 + fuseId - 5)); // T2: GTi, T3: TTi, T4: PTi, T5: ETi, T6: 10 ETi, T7: 100 ETi
 			groupDataItem.tradeValue *= (int)Math.Pow(itemConfig.recipeQuantity, fuseId - 1);
 			groupDataItem.tradeCategory = ((groupDataItem.tradeValue > 0) && (fuseId >= 5) && (groupDataItem.tradeCategory == DataConfig.TradeCategory.Null || groupDataItem.tradeCategory == DataConfig.TradeCategory.tier1)) ? DataConfig.TradeCategory.tier1 : DataConfig.TradeCategory.Null;
-			if (fuseId <= 3 && !groupDataItem.craftableInList.Contains(DataConfig.CraftableIn.CraftStationT3)) groupDataItem.craftableInList.Add(DataConfig.CraftableIn.CraftStationT3);
+			if (fuseId <= config_craftStationT3ShowMax.Value && !groupDataItem.craftableInList.Contains(DataConfig.CraftableIn.CraftStationT3)) groupDataItem.craftableInList.Add(DataConfig.CraftableIn.CraftStationT3);
 			if (!groupDataItem.craftableInList.Contains(DataConfig.CraftableIn.CraftQuartzT1)) groupDataItem.craftableInList.Add(DataConfig.CraftableIn.CraftQuartzT1);
 			groupDataItem.recipeIngredients = new List<GroupDataItem>();
 			GroupDataItem ingredientItem = ___groupsData.Find(data => data.id == GetNameFuse(fuseName, fuseId - 1)) as GroupDataItem;
@@ -159,6 +165,7 @@ namespace Nicki0.ItemMoreFuses {
 
 			groupDataItem.associatedGameObject = Instantiate(groupDataItem.associatedGameObject);
 			groupDataItem.associatedGameObject.name = GetNameFuse(fuseName, fuseId, addPrefix: false);
+			//groupDataItem.associatedGameObject.transform.position = new Vector3(1000000, -1000, 1000000);
 
 
 			string iconPath = Path.Combine(dir, GetNameFuse(fuseName, fuseId, addPrefix: false) + ".png");
@@ -197,6 +204,7 @@ namespace Nicki0.ItemMoreFuses {
 			groupDataItem.unitMultiplierInsects *= efficiencyMultiplier;
 			groupDataItem.unitMultiplierAnimals *= efficiencyMultiplier;
 			groupDataItem.unitMultiplierPurification *= efficiencyMultiplier;
+			groupDataItem.unitMultiplierMagneticStabilization *= efficiencyMultiplier;
 
 
 			groupDataItem.unlockingWorldUnit = DataConfig.WorldUnitType.Terraformation;
@@ -249,7 +257,7 @@ namespace Nicki0.ItemMoreFuses {
 			log.LogInfo("Messagebox ConvertRocket return value: " + returnValue);
 			return (returnValue == 6); // YES=6, NO=7
 		}
-		
+
 		[HarmonyPostfix]
 		[HarmonyPatch(typeof(PlanetLoader), "HandleDataAfterLoad")]
 		static void PlanetLoader_HandleDataAfterLoad() {
@@ -299,7 +307,7 @@ namespace Nicki0.ItemMoreFuses {
 								try {
 									isOK = ShowMessageBox_ConvertRocket();
 								} catch (Exception e) { }
-								
+
 								if (isOK) {
 									okForConvertingRockets = true;
 
@@ -400,5 +408,44 @@ namespace Nicki0.ItemMoreFuses {
 				}
 			}
 		}
+
+		private static Vector2? defaultSizeDeltaVector;
+		[HarmonyPostfix]
+		[HarmonyPatch(typeof(UiWindowCraft), nameof(UiWindowCraft.SetCrafter))]
+		static void UiWindowCraft_SetCrafter(UiWindowCraft __instance) {
+			RectTransform t = (RectTransform)__instance.grid.transform;//.GetComponent<RectTransform>();
+			if (!defaultSizeDeltaVector.HasValue) defaultSizeDeltaVector = t.sizeDelta;
+
+			if (t.childCount > /*27*/35) {
+				t.sizeDelta = new Vector2(1500, t.sizeDelta.y);
+			} else {
+				t.sizeDelta = defaultSizeDeltaVector.Value;
+			}
+		}
+
+		// --- Format logistics menu --->
+		[HarmonyPostfix]
+		[HarmonyPatch(typeof(GroupSelector), nameof(GroupSelector.OnOpenList))]
+		public static void GroupSelector_OnOpenList(GameObject ___listContainer, GroupList ___groupList) {
+			GridLayoutGroup grid = ___groupList.grid.GetComponent<GridLayoutGroup>();
+			RectTransform transform = ___listContainer.GetComponent<RectTransform>();
+
+			RectTransform rect = grid.GetComponent<RectTransform>();
+			int cols = Mathf.Max(1, Mathf.FloorToInt((rect.rect.width - grid.padding.horizontal + grid.spacing.x) / (grid.cellSize.x + grid.spacing.x)));
+			int rows = Mathf.CeilToInt((float)grid.transform.childCount / cols);
+
+			while (true) {
+				if ((rows + 2) * (grid.cellSize.y + grid.spacing.y) < 1000) {
+					break;
+				}
+				cols++;
+				rows = Mathf.CeilToInt((float)grid.transform.childCount / cols);
+			}
+			float newHeight = grid.padding.vertical + (rows + 2) * grid.cellSize.y + (rows + 1) * grid.spacing.y;
+			float newWidth = grid.padding.horizontal + (cols + 1) * grid.cellSize.x + (cols) * grid.spacing.x;
+
+			transform.sizeDelta = new Vector2(newWidth, newHeight);
+		}
+		// <--- Format logistics menu ---
 	}
 }

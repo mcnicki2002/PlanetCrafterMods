@@ -25,7 +25,7 @@ Nicki0.theplanetcraftermods.FixRocketReturn=1.0.0.0||(Fix) Rocket Return
 # (Fix) Water Wave Config
 Nicki0.theplanetcraftermods.FixWaterWaveConfig=1.0.0.10||(Fix) Water Wave Config
 # (Item) More Fuses
-Nicki0.theplanetcraftermods.ItemMoreFuses=1.1.5.0||(Item) More Fuses
+Nicki0.theplanetcraftermods.ItemMoreFuses=1.1.6.0||(Item) More Fuses
 # (QoL) Auto-Logistics
 Nicki0.theplanetcraftermods.QoLAutoLogistics=1.0.28.0||(QoL) Auto-Logistics
 # (QoL) Meteor Debris Config
